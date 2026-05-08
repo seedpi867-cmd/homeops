@@ -1,0 +1,173 @@
+# homeops triage rules.
+#
+# Each rule has:
+#   name           - identifier
+#   any_of:        - list of matchers; rule fires if ANY match
+#                    matchers: sender_domain, sender_address, sender_in,
+#                              subject_regex, body_regex
+#   classification - one of the 9 categories or 'junk'
+#   draftable      - if true, this kind of mail can lead to a drafted reply
+#   draft_type     - rsvp | scheduling | decline | polite_reply |
+#                    family_message | coach_reply
+#   confidence     - 0.0..1.0 — how sure are we
+#
+# First match wins. Rules are tried top to bottom.
+# An item that matches no rule is left ambiguous and routed to brain triage.
+
+rules:
+  # ----- school -----
+  - name: school_permission_slip
+    any_of:
+      - subject_regex: "(?i)permission slip|sign and return|consent form"
+    classification: school_action
+    draftable: false
+    confidence: 0.95
+  - name: school_504_iep
+    any_of:
+      - subject_regex: "(?i)504\\b|IEP\\b"
+    classification: school_action
+    draftable: true
+    draft_type: scheduling
+    confidence: 0.93
+  - name: school_field_trip_action
+    any_of:
+      - subject_regex: "(?i)field trip"
+    classification: school_action
+    draftable: false
+    confidence: 0.85
+  - name: school_band_concert
+    any_of:
+      - subject_regex: "(?i)concert|recital|performance"
+    classification: school_action
+    draftable: true
+    draft_type: rsvp
+    confidence: 0.8
+  - name: school_newsletter
+    any_of:
+      - subject_regex: "(?i)newsletter|weekly update|principal'?s update"
+      - sender_domain: "newsletter"
+    classification: school_fyi
+    draftable: false
+    confidence: 0.9
+  - name: school_volunteer_optional
+    any_of:
+      - subject_regex: "(?i)PTSO|volunteer signups|book fair"
+    classification: school_fyi
+    draftable: false
+    confidence: 0.7
+
+  # ----- sports -----
+  - name: sports_schedule_change
+    any_of:
+      - subject_regex: "(?i)time change|moved to|now \\d|reschedul"
+    classification: sports_schedule
+    draftable: false
+    confidence: 0.85
+  - name: sports_meet_or_practice
+    any_of:
+      - subject_regex: "(?i)meet|practice|warm[- ]?ups?|tournament"
+    classification: sports_schedule
+    draftable: false
+    confidence: 0.7
+  - name: sports_coach_ask
+    any_of:
+      - sender_in: coaches
+      - subject_regex: "(?i)snack volunteer|reply by"
+    classification: sports_ask
+    draftable: true
+    draft_type: coach_reply
+    confidence: 0.8
+
+  # ----- medical -----
+  - name: medical_lab_result
+    any_of:
+      - subject_regex: "(?i)lab result|new test result"
+    classification: medical_result
+    draftable: false
+    confidence: 0.95
+  - name: medical_schedule_overdue
+    any_of:
+      - subject_regex: "(?i)overdue|please schedule|annual review|annual wellness|SLIT"
+    classification: medical_reminder
+    draftable: true
+    draft_type: scheduling
+    confidence: 0.85
+  - name: medical_appointment_reminder
+    any_of:
+      - subject_regex: "(?i)appointment reminder|reminder.*appointment"
+      - sender_domain: "mychart"
+    classification: medical_reminder
+    draftable: false
+    confidence: 0.9
+
+  # ----- social -----
+  - name: social_birthday
+    any_of:
+      - subject_regex: "(?i)birthday|turning \\d|bday|come celebrate"
+    classification: social_invite
+    draftable: true
+    draft_type: rsvp
+    confidence: 0.9
+  - name: social_party_general
+    any_of:
+      - subject_regex: "(?i)\\bparty\\b|RSVP|preview night"
+    classification: social_invite
+    draftable: true
+    draft_type: rsvp
+    confidence: 0.7
+
+  # ----- household_bill -----
+  - name: bill_unusual
+    any_of:
+      - subject_regex: "(?i)unusual activity|unusual charge|fraud alert"
+    classification: household_bill
+    draftable: false
+    confidence: 0.95
+  - name: bill_statement
+    any_of:
+      - subject_regex: "(?i)statement is ready|payment due|invoice|amount due|will charge"
+    classification: household_bill
+    draftable: false
+    confidence: 0.85
+
+  # ----- household_subscription -----
+  - name: subscription_renewal
+    any_of:
+      - subject_regex: "(?i)your subscription|renews?\\b|will renew|rate ends|introductory rate|will ship"
+    classification: household_subscription
+    draftable: false
+    confidence: 0.9
+
+  # ----- family_message -----
+  - name: family_explicit
+    any_of:
+      - sender_in: family_emails
+    classification: family_message
+    draftable: false
+    confidence: 0.95
+  - name: family_friend_checkin
+    any_of:
+      - subject_regex: "(?i)checking in|long time|miss you|catch up"
+    classification: family_message
+    draftable: true
+    draft_type: polite_reply
+    confidence: 0.7
+
+  # ----- junk -----
+  - name: junk_promo
+    any_of:
+      - subject_regex: "(?i)flash sale|\\d+% off|limited time"
+      - sender_domain: "deals"
+    classification: junk
+    confidence: 0.95
+  - name: junk_listicle
+    any_of:
+      - subject_regex: "(?i)\\d+ hacks|will surprise you|number \\d will"
+    classification: junk
+    confidence: 0.9
+  - name: junk_neighbor_alerts
+    any_of:
+      - sender_domain: "neighborapp"
+      - subject_regex: "(?i)suspicious car|neighborhood alert"
+    classification: junk
+    confidence: 0.85

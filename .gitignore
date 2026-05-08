@@ -1,0 +1,41 @@
+# Generated state — first run will regenerate from seed
+edge/state/state.db
+edge/state/state.db-wal
+edge/state/state.db-shm
+
+# Logs and pids
+logs/*.log
+logs/*.pid
+logs/*.lock
+
+# Inputs from collectors — first run reseeds from seed/
+inputs/email_drop/*.eml
+!inputs/email_drop/.gitkeep
+
+# Drafts produced by the agent — out of git
+drafts/coach_reply/*
+drafts/decline/*
+drafts/family_message/*
+drafts/polite_reply/*
+drafts/rsvp/*
+drafts/scheduling/*
+!drafts/*/.gitkeep
+
+# Daily artefacts
+digests/*.md
+!digests/.gitkeep
+decisions/queue.csv
+decisions/queue-*.csv
+decisions/resolved.csv
+!decisions/.gitkeep
+
+# Memory state — reseeds
+memory/working.json
+memory/short_term.json
+memory/long_term/_learned.json
+memory/long_term/people.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
